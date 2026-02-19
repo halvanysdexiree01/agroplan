@@ -1,98 +1,168 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+// Hook de expo-router que permite ejecutar código cada vez que la pantalla vuelve a estar activa
+import { useFocusEffect } from "expo-router";
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+// Librería para trabajar con base de datos SQLite local en Expo
+import * as SQLite from "expo-sqlite";
 
-export default function HomeScreen() {
+// Hooks de React: useState para manejar estados y useCallback para memorizar funciones
+import { useCallback, useState } from "react";
+
+// Para permitir desplazamiento
+// y View para agrupar elementos en pantalla
+import { ScrollView, View } from "react-native";
+
+
+import { AppCard } from "@/components/AppCard";
+import { AppText } from "@/components/AppText";
+import { colors } from "@/theme/colors";
+import { screenStyles } from "@/theme/screenStyles";
+import { spacing } from "@/theme/spacing";
+
+// Se abre la base de datos principal del proyecto
+const db = SQLite.openDatabaseSync("agroplan.db");
+
+export default function InicioScreen() {
+
+  // Guarda la cantidad total de cultivos registrados
+  const [totalCultivos, setTotalCultivos] = useState(0);
+
+  // Guarda la cantidad total de tareas registradas
+  const [totalTareas, setTotalTareas] = useState(0);
+
+  // Guarda la cantidad total de movimientos financieros
+  const [totalFinanzas, setTotalFinanzas] = useState(0);
+
+  // useFocusEffect se ejecuta cada vez que la pantalla vuelve a estar activa
+  // Esto permite que el resumen se actualice automáticamente
+  useFocusEffect(
+    useCallback(() => {
+      cargarResumen();
+    }, [])
+  );
+
+  // Función que consulta la base de datos para obtener los totales
+  const cargarResumen = () => {
+
+    // SELECT COUNT(*) cuenta cuántos registros existen en la tabla cultivos
+    try {
+      const cultivos = db.getFirstSync(
+        "SELECT COUNT(*) as total FROM cultivos"
+      );
+      setTotalCultivos(cultivos?.total ?? 0);
+    } catch {
+      setTotalCultivos(0);
+    }
+
+    // SELECT COUNT(*) cuenta cuántas tareas hay registradas
+    try {
+      const tareas = db.getFirstSync(
+        "SELECT COUNT(*) as total FROM tareas"
+      );
+      setTotalTareas(tareas?.total ?? 0);
+    } catch {
+      setTotalTareas(0);
+    }
+
+    // SELECT COUNT(*) cuenta todos los movimientos financieros
+    try {
+      const finanzas = db.getFirstSync(
+        "SELECT COUNT(*) as total FROM finanzas"
+      );
+      setTotalFinanzas(finanzas?.total ?? 0);
+    } catch {
+      setTotalFinanzas(0);
+    }
+  };
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <ScrollView
+      style={{ flex: 1, backgroundColor: colors.background }}
+      contentContainerStyle={{ padding: spacing.lg }}
+    >
+      {/* TITULO PRINCIPAL DE LA APLICACIÓN */}
+      <AppText variant="title" style={screenStyles.centerText}>
+        Bienvenido a AgroPlan
+      </AppText>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+      {/* SUBTITULO DESCRIPTIVO DEL PROYECTO */}
+      <AppText variant="subtitle" style={screenStyles.centerText}>
+        Aplicación móvil para la planificación y control
+        de parcelas agrícolas en el municipio Pedraza
+        del estado Barinas
+      </AppText>
+
+      {/* DESCRIPCIÓN GENERAL DEL SISTEMA */}
+      <View style={screenStyles.descriptionContainer}>
+        <AppText style={screenStyles.descriptionText}>
+          AgroPlan permite organizar cultivos, tareas agrícolas y movimientos
+          financieros de forma sencilla, sin conexión a internet.
+        </AppText>
+      </View>
+
+      {/* DESCRIPCIÓN DE CADA MÓDULO */}
+      <View style={screenStyles.descriptionContainer}>
+        <AppText style={screenStyles.descriptionText}>
+          🏡 Parcelas: Permite visualizar el terreno y agregar marcadores
+          personalizados.
+        </AppText>
+      </View>
+
+      <View style={screenStyles.descriptionContainer}>
+        <AppText style={screenStyles.descriptionText}>
+          🌱 Cultivos: Registro y control de los cultivos sembrados.
+        </AppText>
+      </View>
+
+      <View style={screenStyles.descriptionContainer}>
+        <AppText style={screenStyles.descriptionText}>
+          📅 Calendario: Organización de tareas agrícolas programadas.
+        </AppText>
+      </View>
+
+      <View style={screenStyles.descriptionContainer}>
+        <AppText style={screenStyles.descriptionText}>
+          💰 Finanzas: Control de ingresos y gastos agrícolas.
+        </AppText>
+      </View>
+
+      {/* SECCIÓN DE RESUMEN GENERAL */}
+      <AppText
+        variant="subtitle"
+        style={screenStyles.sectionTitle}
+      >
+        Resumen general
+      </AppText>
+
+      {/* Tarjeta que muestra el total de cultivos */}
+      <AppCard
+        style={{ backgroundColor: colors.summaryGreen }}
+      >
+        <View style={screenStyles.cardCenterContent}>
+          <AppText variant="subtitle">🌱 Cultivos</AppText>
+          <AppText>Total registrados: {totalCultivos}</AppText>
+        </View>
+      </AppCard>
+
+      {/* Tarjeta que muestra el total de tareas */}
+      <AppCard
+        style={{ backgroundColor: colors.summaryBlue }}
+      >
+        <View style={screenStyles.cardCenterContent}>
+          <AppText variant="subtitle">📅 Tareas</AppText>
+          <AppText>Total programadas: {totalTareas}</AppText>
+        </View>
+      </AppCard>
+
+      {/* Tarjeta que muestra el total de movimientos financieros */}
+      <AppCard
+        style={{ backgroundColor: colors.summaryYellow }}
+      >
+        <View style={screenStyles.cardCenterContent}>
+          <AppText variant="subtitle">💰 Finanzas</AppText>
+          <AppText>Total movimientos: {totalFinanzas}</AppText>
+        </View>
+      </AppCard>
+
+    </ScrollView>
   );
 }
-
-const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
-});
